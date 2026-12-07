@@ -24,15 +24,15 @@ namespace DuckGame
             if (_challenges.TryGetValue(pLevel, out challengeData))
                 return challengeData;
             LevelData levelData = Content.GetLevel(pLevel) ?? DuckFile.LoadLevel(pLevel);
-            if (levelData != null)
+            if (levelData != null && levelData.metaData != null && levelData.objects != null && levelData.objects.objects != null)
             {
-                string guid = levelData.metaData.guid;
                 foreach (BinaryClassChunk node in levelData.objects.objects)
                 {
-                    string property = node.GetProperty<string>("type");
-                    ChallengeMode challengeMode = null;
                     try
                     {
+                        ChallengeMode challengeMode = null;
+                        string guid = levelData.metaData.guid;
+                        string property = node.GetProperty<string>("type");
                         if (property != null && property.Contains("DuckGame.ChallengeMode,"))
                             challengeMode = Thing.LoadThing(node, false) as ChallengeMode;
                         else if (property != null && property.Contains("DuckGame.ChallengeModeNew,"))

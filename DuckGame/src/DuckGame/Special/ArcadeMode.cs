@@ -18,7 +18,10 @@
             _canFlip = false;
             _canHaveChance = false;
         }
-
+        public override ContextMenu GetContextMenu()
+        {
+            return null;
+        }
         public override void Initialize()
         {
         }

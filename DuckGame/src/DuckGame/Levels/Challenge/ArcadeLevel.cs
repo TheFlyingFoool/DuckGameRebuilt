@@ -112,14 +112,24 @@ namespace DuckGame
 
         public override void Initialize()
         {
-            if (editor != null && editor.saveName != "") // Is in Editor
+            if (editor != null && editor.saveName != "") //Is in Editor. Custom arcade Loading.
             {
-                string[] levels = DuckFile.GetFiles(System.IO.Directory.GetParent(System.IO.Directory.GetParent(editor.saveName).FullName).FullName, "*.lev", System.IO.SearchOption.AllDirectories);
-                //File Path Goes up two directory to load all those levels as challenge levels. seemes to work to load custom arcade stuff? and arcade seems to just like load it correctly?
-                foreach(string level in levels)
+
+                Uri levelUri = new Uri(DuckFile.levelDirectory);
+                DirectoryInfo searchDir = new DirectoryInfo(editor.saveName).Parent?.Parent;
+
+                string targetDir;
+                if (searchDir != null && levelUri.IsBaseOf(new Uri(searchDir.FullName)))
                 {
-                    Challenges.GetChallenge(level);
+                    targetDir = searchDir.FullName;
                 }
+                else
+                {
+                    targetDir = DuckFile.levelDirectory;
+                }
+
+                string[] levels = DuckFile.GetFiles(targetDir, "*.lev", SearchOption.AllDirectories);
+
             }
             if (sign)
             {
