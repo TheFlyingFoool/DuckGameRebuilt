@@ -27,6 +27,7 @@ namespace DuckGame
         public Vec2 oldposition = Vec2.Zero;
         public Vec2 oldcollisionOffset = Vec2.Zero;
         public Vec2 oldcollisionSize = Vec2.Zero;
+        private sbyte _oldOffDir = 1;
         public Vec2[] Buckets = new Vec2[0];
         public int maxPlaceable = -1;
         public GhostPriority syncPriority;
@@ -1627,28 +1628,27 @@ namespace DuckGame
             if (_anchor != null)
                 position = _anchor.position;
             Update();
-            if (Buckets.Length > 0 && ((oldcollisionOffset != collisionOffset || oldcollisionSize != collisionSize) || (oldposition - position).LengthSquared() > 50f) && Level.current != null) //((oldposition - position)).length > 10
-            {
-                oldcollisionOffset = collisionOffset;
-                oldcollisionSize = collisionSize;
-                oldposition = position;
-                Level.current.things.UpdateObject(this);
-            }
-            //_topQuick = top;
-            //_bottomQuick = bottom;
-            //_leftQuick = left;
-            //_rightQuick = right;
+            UpdateBuckets();
         }
+
         public void UpdateBuckets()
         {
-            if (Buckets.Length > 0 && ((oldcollisionOffset != collisionOffset || oldcollisionSize != collisionSize) || (oldposition - position).LengthSquared() > 50f) && Level.current != null) //((oldposition - position)).length > 10
+            if (Buckets.Length == 0)
+                return;
+
+            // Changing direction mirrors the bounds unless the hitbox is centered horizontally.
+            bool mirrored = _oldOffDir != offDir && _collisionOffset.x * 2f != -_collisionSize.x;
+            if ((mirrored || oldcollisionOffset != collisionOffset || oldcollisionSize != collisionSize ||
+                (oldposition - position).LengthSquared() > 50f) && Level.current != null)
             {
+                _oldOffDir = offDir;
                 oldcollisionOffset = collisionOffset;
                 oldcollisionSize = collisionSize;
                 oldposition = position;
                 Level.current.things.UpdateObject(this);
             }
         }
+
         public virtual void Update()
         {
         }
