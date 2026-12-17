@@ -117,6 +117,7 @@ namespace DuckGame
             _containedThing = Editor.CreateThing(contains);
             _containedThing.active = false;
             _containedThing.visible = false;
+            shouldbegraphicculled = false;
             Level.Add(_containedThing);
         }
 
@@ -266,6 +267,16 @@ namespace DuckGame
             base.HeatUp(location);
         }
 
+        private void SyncContainedThing()
+        {
+            _containedThing.position = position;
+            _containedThing.angle = angle;
+            _containedThing.offDir = offDir;
+
+            if (_containedThing.level == Level.current)
+                _containedThing.UpdateBuckets();
+        }
+
         public override void Draw()
         {
             if (_containedThing != null)
@@ -282,11 +293,9 @@ namespace DuckGame
                 }
                 Material material = Graphics.material;
                 Graphics.material = _frozen;
-                _containedThing.position = position;
+                SyncContainedThing();
                 _containedThing.alpha = 1f;
                 _containedThing.depth = depth - 4;
-                _containedThing.angle = angle;
-                _containedThing.offDir = offDir;
                 _containedThing.Draw();
                 Graphics.material = material;
                 this.depth = depth;
