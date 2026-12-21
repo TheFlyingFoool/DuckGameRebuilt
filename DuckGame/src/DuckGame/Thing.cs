@@ -1405,6 +1405,47 @@ namespace DuckGame
 
         public float bottomLocal => collisionOffset.y + collisionSize.y;
 
+        // Collision.Rect and Collision.Point with the bounds computed identically to top/bottom/left/right.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal bool OverlapsRect(Vec2 tl, Vec2 br)
+        {
+            float t = position.y + _collisionOffset.y;
+            if (!(br.y >= t && tl.y <= t + _collisionSize.y))
+                return false;
+            float l, r;
+            if (offDir <= 0)
+            {
+                l = position.x - _collisionSize.x - _collisionOffset.x;
+                r = position.x - _collisionOffset.x;
+            }
+            else
+            {
+                l = position.x + _collisionOffset.x;
+                r = l + _collisionSize.x;
+            }
+            return tl.x <= r && br.x >= l;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal bool ContainsPoint(Vec2 point)
+        {
+            float t = position.y + _collisionOffset.y;
+            if (!(point.y >= t && point.y <= t + _collisionSize.y))
+                return false;
+            float l, r;
+            if (offDir <= 0)
+            {
+                l = position.x - _collisionSize.x - _collisionOffset.x;
+                r = position.x - _collisionOffset.x;
+            }
+            else
+            {
+                l = position.x + _collisionOffset.x;
+                r = l + _collisionSize.x;
+            }
+            return point.x >= l && point.x <= r;
+        }
+
         public float top
         {
             get => position.y + _collisionOffset.y;
