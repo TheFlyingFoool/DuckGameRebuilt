@@ -332,7 +332,7 @@ namespace DuckGame
 
             LerpState.UpdateLerpState(new Interp.InterpState(position, angle), SkipIntraTick > 0 ? 1 : MonoMain.IntraTick, MonoMain.UpdateLerpState);
 
-            Graphics.Draw(_texture, LerpState.Position, new Rectangle?(_spriteBox), _color * alpha, LerpState.Angle, center, scale, flipH ? SpriteEffects.FlipHorizontally : (flipV ? SpriteEffects.FlipVertically : SpriteEffects.None), depth);
+            Graphics.Draw(_texture, LerpState.Position, new Rectangle?(_spriteBox), alpha == 1f ? _color : _color * alpha, LerpState.Angle, center, scale, flipH ? SpriteEffects.FlipHorizontally : (flipV ? SpriteEffects.FlipVertically : SpriteEffects.None), depth);
         }
 
         public override void Draw(Rectangle r)
@@ -345,7 +345,7 @@ namespace DuckGame
 
             LerpState.UpdateLerpState(new Interp.InterpState(position, angle), SkipIntraTick > 0 ? 1 : MonoMain.IntraTick, MonoMain.UpdateLerpState);
 
-            Graphics.Draw(_texture, LerpState.Position, new Rectangle?(r), _color * alpha, LerpState.Angle, center, scale, _flipH ? SpriteEffects.FlipHorizontally : (_flipV ? SpriteEffects.FlipVertically : SpriteEffects.None), depth);
+            Graphics.Draw(_texture, LerpState.Position, new Rectangle?(r), alpha == 1f ? _color : _color * alpha, LerpState.Angle, center, scale, _flipH ? SpriteEffects.FlipHorizontally : (_flipV ? SpriteEffects.FlipVertically : SpriteEffects.None), depth);
         }
 
         public void DrawWithoutUpdate()
@@ -358,7 +358,7 @@ namespace DuckGame
 
             LerpState.UpdateLerpState(new Interp.InterpState(position, angle), SkipIntraTick > 0 ? 1 : MonoMain.IntraTick, MonoMain.UpdateLerpState);
 
-            Graphics.Draw(_texture, LerpState.Position, new Rectangle?(_spriteBox), _color * alpha, LerpState.Angle, center, scale, flipH ? SpriteEffects.FlipHorizontally : (flipV ? SpriteEffects.FlipVertically : SpriteEffects.None), depth);
+            Graphics.Draw(_texture, LerpState.Position, new Rectangle?(_spriteBox), alpha == 1f ? _color : _color * alpha, LerpState.Angle, center, scale, flipH ? SpriteEffects.FlipHorizontally : (flipV ? SpriteEffects.FlipVertically : SpriteEffects.None), depth);
         }
 
         public override void CheapDraw(bool flipH = false)

@@ -372,7 +372,9 @@ namespace DuckGame
                 DevConsole.Log("|DGRED|Layer.Begin exception: " + ex.Message);
             }
             Graphics.ResetSpanAdjust();
-            Effect effect = _core._basicEffect;
+            // SpriteEffect already multiplies texture by vertex colour (identical to Shaders/basic),
+            // so passing null avoids applying a second redundant effect pass on normal layers.
+            MTEffect effect = Recorder.currentRecording != null ? _core._basicEffect : null;
             Vec3 fade = new Vec3(Graphics.fade * _fade * (1f - _darken)) * colorMul;
             Vec3 fadeAdd = _colorAdd + new Vec3(_fadeAdd) + new Vec3(Graphics.flashAddRenderValue) * flashAddInfluence + new Vec3(Graphics.fadeAddRenderValue) - new Vec3(darken);
             fadeAdd = new Vec3(Maths.Clamp(fadeAdd.x, -1f, 1f), Maths.Clamp(fadeAdd.y, -1f, 1f), Maths.Clamp(fadeAdd.z, -1f, 1f));
@@ -388,9 +390,9 @@ namespace DuckGame
             if (_effect != null)
             {
                 effect = _effect;
-                EffectParameter p = effect.Parameters["fade"];
+                EffectParameter p = effect.effect.Parameters["fade"];
                 if (p != null) p.SetValue(fade);
-                p = effect.Parameters["add"];
+                p = effect.effect.Parameters["add"];
                 if (p != null) p.SetValue(fadeAdd);
             }
             else
@@ -399,18 +401,18 @@ namespace DuckGame
                 if (fade != Vec3.One && fadeLen > 0.001f)
                 {
                     effect = _core._basicEffectFadeAdd;
-                    effect.Parameters["fade"].SetValue(fade);
-                    effect.Parameters["add"].SetValue(fadeAdd);
+                    effect.effect.Parameters["fade"].SetValue(fade);
+                    effect.effect.Parameters["add"].SetValue(fadeAdd);
                 }
                 else if (fade != Vec3.One)
                 {
                     effect = _core._basicEffectFade;
-                    effect.Parameters["fade"].SetValue(fade);
+                    effect.effect.Parameters["fade"].SetValue(fade);
                 }
                 else if (fadeLen > 0.001f)
                 {
                     effect = _core._basicEffectAdd;
-                    effect.Parameters["add"].SetValue(fadeAdd);
+                    effect.effect.Parameters["add"].SetValue(fadeAdd);
                 }
                 if (doVirtualEffect && (Game == this || Foreground == this || Blocks == this || Background == this))
                 {

@@ -19,13 +19,10 @@ namespace DuckGame
         {
             if (MonoMain.UpdateLerpState) time += 0.07f;
 
-            topLeft = theOne.topLeft - new Vec2(Maths.Clamp(theOne.collisionSize.x / 2f, 0, 16), Maths.Clamp(theOne.collisionSize.y, 16, 48));
-            bottomRight = theOne.bottomRight + new Vec2(Maths.Clamp(theOne.collisionSize.x / 2f, 0, 16), 0);
+            float halfX = Maths.Clamp(theOne.collisionSize.x * 0.5f, 0f, 16f);
+            topLeft = theOne.topLeft - new Vec2(halfX, Maths.Clamp(theOne.collisionSize.y, 16f, 48f));
+            bottomRight = theOne.bottomRight + new Vec2(halfX, 0f);
 
-            //24 0
-
-            //0-1 left 0 right 1
-            //0-1 bottom 0 top 1
             //transform from game to screen to uv
             SetValue("time", time);
             SetValue("mult", mult * DGRSettings.HeatWaveMultiplier);
@@ -34,19 +31,20 @@ namespace DuckGame
             SetValue("gT", topLeft.y);
             SetValue("gB", bottomRight.y);
 
-
             int width = (int)Resolution._device.PreferredBackBufferWidth;
             int height = (int)Resolution._device.PreferredBackBufferHeight;
+            Camera cam = Level.current.camera;
 
-            if (Math.Abs(((float)width / (float)height) - Level.current.camera.aspect) > 0.01f)
+            if (Math.Abs(((float)width / (float)height) - cam.aspect) > 0.01f)
             {
-                height = (int)(width / Level.current.camera.aspect) + 1;
+                height = (int)(width / cam.aspect) + 1;
             }
 
-            Vec3 vec3 = Vec3.Transform(new Vec3(topLeft.x, topLeft.y, 0f), Matrix.Invert(Matrix.CreateScale(1, 1, 1)) * Level.current.camera.getMatrix());
+            Matrix camMat = cam.getMatrix();
+            Vec3 vec3 = Vec3.Transform(new Vec3(topLeft.x, topLeft.y, 0f), camMat);
             SetValue("uvL", vec3.x / width);
             SetValue("uvB", vec3.y / height);
-            vec3 = Vec3.Transform(new Vec3(bottomRight.x, bottomRight.y, 0f), Matrix.Invert(Matrix.CreateScale(1, 1, 1)) * Level.current.camera.getMatrix());
+            vec3 = Vec3.Transform(new Vec3(bottomRight.x, bottomRight.y, 0f), camMat);
             SetValue("uvT", vec3.y / height);
             SetValue("uvR", vec3.x / width);
 
