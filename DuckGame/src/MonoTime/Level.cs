@@ -379,6 +379,7 @@ namespace DuckGame
                 thing.Removed();
             Layer.ClearLayers();
             _things.Clear();
+            DisposeFullscreenTargets();
         }
 
         public Vec2 topLeft => _topLeft;
@@ -793,8 +794,12 @@ namespace DuckGame
                     if (_core.nextLevel != null)
                         break;
                 }
-                occasionalupdatethings = new List<Thing>(occasionalupdatethingspending);
-                occasionalupdatethingspending.Clear();
+                occasionalupdatethings.Clear();
+                if (occasionalupdatethingspending.Count > 0)
+                {
+                    occasionalupdatethings.AddRange(occasionalupdatethingspending);
+                    occasionalupdatethingspending.Clear();
+                }
                 foreach (Thing update in occasionalupdatethings)
                 {
                     if (update.active)
@@ -824,8 +829,12 @@ namespace DuckGame
                     if (_core.nextLevel != null)
                         break;
                 }
-                occasionalupdatethings = new List<Thing>(occasionalupdatethingspending);
-                occasionalupdatethingspending.Clear();
+                occasionalupdatethings.Clear();
+                if (occasionalupdatethingspending.Count > 0)
+                {
+                    occasionalupdatethings.AddRange(occasionalupdatethingspending);
+                    occasionalupdatethingspending.Clear();
+                }
                 foreach (Thing update in occasionalupdatethings)
                 {
                     if (update.active && update.level != null)
@@ -854,7 +863,33 @@ namespace DuckGame
         {
         }
         public RenderTarget2D rd2;
+        private static RenderTarget2D _fsTargetA;
+        private static RenderTarget2D _fsTargetB;
         public List<FullscreenMaterial> fullscreenShaders = new List<FullscreenMaterial>();
+        private readonly List<FullscreenMaterial> _activeFS = new List<FullscreenMaterial>();
+
+        private static RenderTarget2D GetFullscreenTarget(ref RenderTarget2D target, int width, int height)
+        {
+            if (target != null && !target.IsDisposed && target.width == width && target.height == height && target.Texbase != null && !target.Texbase.IsDisposed && ReferenceEquals(target.Texbase.GraphicsDevice, Graphics.device))
+                return target;
+            target?.Dispose();
+            target = new RenderTarget2D(width, height);
+            return target;
+        }
+
+        private static void DisposeFullscreenTargets()
+        {
+            if (_fsTargetA != null)
+            {
+                _fsTargetA.Dispose();
+                _fsTargetA = null;
+            }
+            if (_fsTargetB != null)
+            {
+                _fsTargetB.Dispose();
+                _fsTargetB = null;
+            }
+        }
         public static void AddFullscreenMaterial(FullscreenMaterial material)
         {
             current.fullscreenShaders.Add(material);
@@ -873,8 +908,10 @@ namespace DuckGame
             bool currentlyShadering = false;
 
             bool cameraD = false;
-            List<FluidPuddle> lavaPuddles = new List<FluidPuddle>();
-            List<FullscreenMaterial> activeFS = new List<FullscreenMaterial>();
+            int fsWidth = 0;
+            int fsHeight = 0;
+            List<FullscreenMaterial> activeFS = _activeFS;
+            activeFS.Clear();
             if (fullscreenShaders.Count > 0)
             {
                 fullscreenShaders.RemoveAll(item => item.removed);
@@ -890,19 +927,20 @@ namespace DuckGame
 
             if (Graphics.currentRenderTarget == null && !VirtualTransition.active && activeFS.Count > 0)
             {
-                if (rd2 != null) rd2.Dispose();
-                int width = (int)Resolution._device.PreferredBackBufferWidth;
-                int height = (int)Resolution._device.PreferredBackBufferHeight;
+                fsWidth = (int)Resolution._device.PreferredBackBufferWidth;
+                fsHeight = (int)Resolution._device.PreferredBackBufferHeight;
 
-                if (Math.Abs(((float)width / (float)height) - camera.aspect) > 0.01f)
+                if (Math.Abs(((float)fsWidth / (float)fsHeight) - camera.aspect) > 0.01f)
                 {
                     cameraD = true;
-                    height = (int)(width / camera.aspect) + 1;
+                    fsHeight = (int)(fsWidth / camera.aspect) + 1;
                 }
 
                 Layer.Console.visible = false;
                 Layer.HUD.visible = false;
-                rd2 = new RenderTarget2D(width, height);
+                rd2 = GetFullscreenTarget(ref _fsTargetA, fsWidth, fsHeight);
+                if (ReferenceEquals(Graphics.device.Textures[0], rd2.Texbase))
+                    Graphics.device.Textures[0] = null;
                 Graphics.SettingForShader = true;
                 Graphics.SetRenderTarget(rd2);
                 Graphics.SettingForShader = false;
@@ -960,37 +998,30 @@ namespace DuckGame
 
             if (currentlyShadering)
             {
-
-                if (!cameraD) Graphics.SettingForShader = true;
-                Graphics.SetRenderTarget(null);
-                Graphics.SettingForShader = false;
-
-                bool multiLayering = false;
-                if (activeFS.Count > 1) multiLayering = true;
-                List<RenderTarget2D> dispose = new List<RenderTarget2D>() { rd2 };
-
                 RenderTarget2D rrTrack = rd2;
+                int lastPass = activeFS.Count - 1;
                 for (int i = 0; i < activeFS.Count; i++)
                 {
-                    RenderTarget2D rd3 = null;
-                    if (multiLayering && i != activeFS.Count - 1)
+                    RenderTarget2D nextTarget = null;
+                    if (i != lastPass)
                     {
-                        int width = (int)Resolution._device.PreferredBackBufferWidth;
-                        int height = (int)Resolution._device.PreferredBackBufferHeight;
-                        if (Math.Abs(((float)width / (float)height) - camera.aspect) > 0.01f)
-                        {
-                            cameraD = true;
-                            height = (int)(width / camera.aspect) + 1;
-                        }
-                        rd3 = new RenderTarget2D(width, height);
-
-                        dispose.Add(rd3);
+                        nextTarget = ReferenceEquals(rrTrack, _fsTargetA)
+                            ? GetFullscreenTarget(ref _fsTargetB, fsWidth, fsHeight)
+                            : GetFullscreenTarget(ref _fsTargetA, fsWidth, fsHeight);
+                        if (ReferenceEquals(Graphics.device.Textures[0], nextTarget.Texbase))
+                            Graphics.device.Textures[0] = null;
                         Graphics.SettingForShader = true;
-                        Graphics.SetRenderTarget(rd3);
+                        Graphics.SetRenderTarget(nextTarget);
+                        Graphics.SettingForShader = false;
+                    }
+                    else
+                    {
+                        if (!cameraD) Graphics.SettingForShader = true;
+                        Graphics.SetRenderTarget(null);
                         Graphics.SettingForShader = false;
                     }
 
-                    Graphics.screen.Begin(SpriteSortMode.FrontToBack, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.Default, RasterizerState.CullNone, null, Matrix.CreateScale(1, 1, 1));
+                    Graphics.screen.Begin(SpriteSortMode.FrontToBack, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.Default, RasterizerState.CullNone, null, Matrix.Identity);
                     Graphics.Clear(backgroundColor);
 #if DEBUG
                     if (!Network.isActive)
@@ -999,9 +1030,7 @@ namespace DuckGame
                         Graphics.DrawString(Resolution.size.ToString(), new Vec2(0, 16), Color.White, 1, null, 2);
                         Graphics.DrawString(Resolution.current.dimensions.ToString(), new Vec2(0, 32), Color.White, 1, null, 2);
                         if (Graphics._screenViewport != null) Graphics.DrawString(Graphics._screenViewport.Value.Bounds.ToString(), new Vec2(0, 48), Color.White, 1, null, 2);
-                        int width = (int)Resolution._device.PreferredBackBufferWidth;
-                        int height = (int)Resolution._device.PreferredBackBufferHeight;
-                        Graphics.DrawString($"{width}:{height} didRSVP:{cameraD}", new Vec2(0, 64), Color.White, 1, null, 2);
+                        Graphics.DrawString($"{fsWidth}:{fsHeight} didRSVP:{cameraD}", new Vec2(0, 64), Color.White, 1, null, 2);
 
                     }
 #endif
@@ -1009,22 +1038,12 @@ namespace DuckGame
                     Graphics.Draw(rrTrack, 0, 0, 1, 1);
                     Graphics.material = null;
                     Graphics.screen.End();
-                    if (multiLayering)
-                    {
-                        if (!cameraD) Graphics.SettingForShader = true;
-                        Graphics.SetRenderTarget(null);
-                        Graphics.SettingForShader = true;
-                        rrTrack = rd3;
-                    }
+                    rrTrack = nextTarget;
                 }
                 Layer.Console.visible = true;
                 Layer.Console.Draw(true);
                 Layer.HUD.visible = true;
                 Layer.HUD.Draw(true);
-                for (int i = 0; i < dispose.Count; i++)
-                {
-                    dispose[i].Dispose();
-                }
             }
         }
 
