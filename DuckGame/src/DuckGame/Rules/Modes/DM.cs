@@ -20,15 +20,24 @@ namespace DuckGame
         {
         }
 
+        private readonly List<Team> _aliveTeamList = new List<Team>();
+        private readonly List<Team> _totalTeamList = new List<Team>();
+
         protected override void Update()
         {
-            List<Team> aliveTeamList = new List<Team>();
-            List<Team> totalTeamList = new List<Team>();
+            List<Team> aliveTeamList = _aliveTeamList;
+            List<Team> totalTeamList = _totalTeamList;
+            aliveTeamList.Clear();
+            totalTeamList.Clear();
             bool someoneDeath = false;
-            foreach (Team team in Teams.all)
+            IReadOnlyList<Team> allTeams = Teams.AllReadOnly;
+            for (int ti = 0; ti < allTeams.Count; ti++)
             {
-                foreach (Profile activeProfile in team.activeProfiles)
+                Team team = allTeams[ti];
+                List<Profile> activeProfiles = team.activeProfiles;
+                for (int pi = 0; pi < activeProfiles.Count; pi++)
                 {
+                    Profile activeProfile = activeProfiles[pi];
                     if (activeProfile.duck != null)
                     {
                        if (!activeProfile.duck.dead)

@@ -15,6 +15,20 @@ namespace AddedContent.Firebreak
         {
             public static List<ComplexDrawingContextAttribute> AllDrawingContexts = new();
 
+            private Action<Layer> _invoke;
+
+            private Action<Layer> GetInvoke()
+            {
+                if (_invoke == null)
+                {
+                    MethodInfo method = (MethodInfo)Member;
+                    _invoke = method.ReturnType == typeof(void)
+                        ? (Action<Layer>)Delegate.CreateDelegate(typeof(Action<Layer>), method)
+                        : layer => method.Invoke(null, new object[] { layer });
+                }
+                return _invoke;
+            }
+
             protected override void Implement()
             {
                 MethodInfo method = (MethodInfo)Member;
@@ -22,7 +36,8 @@ namespace AddedContent.Firebreak
 
                 if (parameters.Length != 1 || parameters[0].ParameterType != typeof(Layer))
                     throw new TargetParameterCountException("ComplexDrawingContext method structure should be FUNC(DuckGame.Layer)");
-                
+
+                GetInvoke();
                 AllDrawingContexts.Add(this);
             }
 
@@ -30,7 +45,7 @@ namespace AddedContent.Firebreak
             {
                 foreach (ComplexDrawingContextAttribute marker in AllDrawingContexts)
                 {
-                    ((MethodInfo)marker.Member).Invoke(null, new[] {layer});
+                    marker.GetInvoke()(layer);
                 }
             }
         }

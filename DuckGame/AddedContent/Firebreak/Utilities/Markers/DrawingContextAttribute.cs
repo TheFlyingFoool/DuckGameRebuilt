@@ -34,6 +34,20 @@ namespace AddedContent.Firebreak
 
             public string Name;
 
+            private Action _invoke;
+
+            private Action GetInvoke()
+            {
+                if (_invoke == null)
+                {
+                    MethodInfo method = (MethodInfo)Member;
+                    _invoke = method.ReturnType == typeof(void)
+                        ? (Action)Delegate.CreateDelegate(typeof(Action), method)
+                        : () => method.Invoke(null, null);
+                }
+                return _invoke;
+            }
+
             /// <summary>
             /// The layer this method will be invoked at for drawing
             /// </summary>
@@ -60,6 +74,7 @@ namespace AddedContent.Firebreak
             protected override void Implement()
             {
                 Name = CustomID ?? Member.Name;
+                GetInvoke();
                 AllDrawingContexts.Add(this);
             }
 
@@ -86,9 +101,9 @@ namespace AddedContent.Firebreak
             {
                 foreach (DrawingContextAttribute marker in AllDrawingContexts)
                 {
-                    if (marker.DoDraw && marker.Layer.HasFlag(layer))
+                    if (marker.DoDraw && (marker.Layer & layer) == layer)
                     {
-                        ((MethodInfo)marker.Member).Invoke(null, null);
+                        marker.GetInvoke()();
                     }
                 }
             }

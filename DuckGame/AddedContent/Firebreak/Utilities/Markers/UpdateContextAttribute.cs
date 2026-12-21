@@ -11,14 +11,26 @@ namespace AddedContent.Firebreak
         {
             public static List<UpdateContextAttribute> All = new();
 
-            protected override void Implement()
+            private Action _invoke;
+
+            private Action GetInvoke()
             {
-                All.Add(this);
+                if (_invoke == null)
+                {
+                    MethodInfo method = (MethodInfo)Member;
+                    _invoke = method.ReturnType == typeof(void)
+                        ? (Action)Delegate.CreateDelegate(typeof(Action), method)
+                        : () => method.Invoke(null, null);
+                }
+                return _invoke;
             }
 
-            public void Invoke()
+            public void Invoke() => GetInvoke()();
+
+            protected override void Implement()
             {
-                ((MethodInfo)Member).Invoke(null, null);
+                GetInvoke();
+                All.Add(this);
             }
         }
     }

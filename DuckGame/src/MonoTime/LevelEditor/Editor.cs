@@ -4793,18 +4793,20 @@ namespace DuckGame
                 _currentLevelData.proceduralData.numKeys = numKeys;
             }
 
-            if (previewCapture != null)
-                _currentLevelData.previewData.preview = TextureToString(previewCapture);
-            try
+            if (!isTempSaveForPlayTestMode)
             {
-                Content.doingTempSave = isTempSaveForPlayTestMode;
-                Content.GeneratePreview(_currentLevelData, !isTempSaveForPlayTestMode);
-                Content.doingTempSave = false;
-            }
-            catch (Exception)
-            {
-                DevConsole.Log(DCSection.General,
-                    "Error creating preview for level " + _currentLevelData.metaData.guid);
+                if (previewCapture != null)
+                    _currentLevelData.previewData.preview = TextureToString(previewCapture);
+                try
+                {
+                    Content.doingTempSave = false;
+                    Content.GeneratePreview(_currentLevelData, true);
+                }
+                catch (Exception)
+                {
+                    DevConsole.Log(DCSection.General,
+                        "Error creating preview for level " + _currentLevelData.metaData.guid);
+                }
             }
 
             LevelData saveData = _currentLevelData.Clone();

@@ -15,9 +15,7 @@
             vSpeed = -Rando.Float(0.5f, 1f);
             hSpeed = startHSpeed;
             depth = (Depth)0.3f;
-            SpriteMap spriteMap = new SpriteMap("tinyBubbles", 8, 8);
-            if (blue)
-                spriteMap = new SpriteMap("tinyBlueBubbles", 8, 8);
+            SpriteMap spriteMap = new SpriteMap(blue ? "tinyBlueBubbles" : "tinyBubbles", 8, 8);
             spriteMap.frame = Rando.Int(0, 1);
             graphic = spriteMap;
             center = new Vec2(4f, 4f);

@@ -89,6 +89,8 @@ namespace DuckGame
             return teamList.IndexOf(t);
         }
 
+        internal static IReadOnlyList<Team> AllReadOnly => _core.AllReadOnly;
+
         public static List<Team> all => _core.all;
 
         public static List<Team> allStock => _core.allStock;
@@ -98,7 +100,7 @@ namespace DuckGame
             get
             {
                 List<Team> teamList = new List<Team>();
-                teamList.AddRange(all);
+                teamList.AddRange(AllReadOnly);
                 List<Team> allRandomized = new List<Team>();
                 while (teamList.Count > 0)
                 {
@@ -115,10 +117,19 @@ namespace DuckGame
             get
             {
                 List<Team> active = new List<Team>();
-                foreach (Team team in all)
+                IReadOnlyList<Team> allTeams = AllReadOnly;
+                for (int i = 0; i < allTeams.Count; i++)
                 {
-                    if (team.activeProfiles.Where(x => x.slotType != SlotType.Spectator).Count() > 0)
-                        active.Add(team);
+                    Team team = allTeams[i];
+                    List<Profile> profiles = team.activeProfiles;
+                    for (int j = 0; j < profiles.Count; j++)
+                    {
+                        if (profiles[j].slotType != SlotType.Spectator)
+                        {
+                            active.Add(team);
+                            break;
+                        }
+                    }
                 }
                 return active;
             }

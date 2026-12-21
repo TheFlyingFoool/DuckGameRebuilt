@@ -18,11 +18,12 @@ namespace DuckGame.ConsoleEngine
         [Marker.ComplexDrawingContext]
         private static void HandleCommandDraws(Layer layer)
         {
-            s_drawRequests.TryAdd(layer.name, new Queue<DrawRequest>());
-            
-            while (s_drawRequests[layer.name].Count > 0)
+            if (!s_drawRequests.TryGetValue(layer.name, out Queue<DrawRequest> queue))
+                return;
+
+            while (queue.Count > 0)
             {
-                DrawRequest request = s_drawRequests[layer.name].Dequeue();
+                DrawRequest request = queue.Dequeue();
 
                 if (request.Text is null)
                 {
