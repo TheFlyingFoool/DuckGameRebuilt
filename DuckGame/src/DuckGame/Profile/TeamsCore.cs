@@ -36,6 +36,8 @@ namespace DuckGame
 
         public int numTeams => teams.Count;
 
+        internal IReadOnlyList<Team> AllReadOnly => !Network.isActive && extraTeams.Count == 0 ? teams : all;
+
         public List<Team> all
         {
             get

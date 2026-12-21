@@ -85,6 +85,8 @@ namespace DuckGame
             controllerToSet.rumbleIntensity += intensityToAdd;
         }
 
+        private static readonly List<Profile> _activeScratch = new List<Profile>(8);
+
         public static void Update()
         {
             if (!Graphics.inFocus)
@@ -93,10 +95,13 @@ namespace DuckGame
             }
             else
             {
-                List<Profile> active = Profiles.active;
-                foreach (Profile profile in active)
+                List<Profile> active = _activeScratch;
+                active.Clear();
+                Profiles.core.FillActive(active);
+                for (int i = 0; i < active.Count; i++)
                 {
-                    if (profile != null && profile.inputProfile != null && profile.inputProfile.lastActiveDevice != null)
+                    Profile profile = active[i];
+                    if (profile.inputProfile != null && profile.inputProfile.lastActiveDevice != null)
                         profile.inputProfile.lastActiveDevice.rumbleIntensity = 0f;
                 }
                 for (int index = ListRumbleEvents.Count - 1; index >= 0; --index)
@@ -106,9 +111,10 @@ namespace DuckGame
                     {
                         if (listRumbleEvent.position.HasValue)
                         {
-                            foreach (Profile profile in active)
+                            for (int i = 0; i < active.Count; i++)
                             {
-                                if (profile != null && profile.localPlayer && profile.duck != null && (listRumbleEvent.profile == null || listRumbleEvent.profile == profile))
+                                Profile profile = active[i];
+                                if (profile.localPlayer && profile.duck != null && (listRumbleEvent.profile == null || listRumbleEvent.profile == profile))
                                 {
                                     float num1 = Vec2.Distance(listRumbleEvent.position.Value, profile.duck.cameraPosition);
                                     float num2 = 1f;
@@ -125,9 +131,10 @@ namespace DuckGame
                         }
                         else if (listRumbleEvent.profile == null)
                         {
-                            foreach (Profile profile in active)
+                            for (int i = 0; i < active.Count; i++)
                             {
-                                if (profile != null && profile.inputProfile != null && profile.localPlayer && profile.inputProfile.lastActiveDevice != null)
+                                Profile profile = active[i];
+                                if (profile.inputProfile != null && profile.localPlayer && profile.inputProfile.lastActiveDevice != null)
                                     AddIntensityToDevice(profile.inputProfile.lastActiveDevice, listRumbleEvent.intensityCurrent);
                             }
                         }
@@ -137,16 +144,19 @@ namespace DuckGame
                             ListRumbleEvents.RemoveAt(index);
                     }
                 }
-                if (Options.Data.rumbleIntensity <= 0)
-                    return;
-                foreach (Profile profile in active)
+                if (Options.Data.rumbleIntensity > 0)
                 {
-                    if (profile != null && profile.inputProfile != null)
+                    for (int i = 0; i < active.Count; i++)
                     {
-                        InputDevice lastActiveDevice = profile.inputProfile.lastActiveDevice;
-                        lastActiveDevice?.Rumble(lastActiveDevice.rumbleIntensity * lastActiveDevice.RumbleIntensityModifier(), lastActiveDevice.rumbleIntensity * lastActiveDevice.RumbleIntensityModifier());
+                        Profile profile = active[i];
+                        if (profile.inputProfile != null)
+                        {
+                            InputDevice lastActiveDevice = profile.inputProfile.lastActiveDevice;
+                            lastActiveDevice?.Rumble(lastActiveDevice.rumbleIntensity * lastActiveDevice.RumbleIntensityModifier(), lastActiveDevice.rumbleIntensity * lastActiveDevice.RumbleIntensityModifier());
+                        }
                     }
                 }
+                active.Clear();
             }
         }
     }

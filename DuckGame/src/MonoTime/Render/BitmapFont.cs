@@ -450,7 +450,7 @@ namespace DuckGame
         {
             text = LangHandler.Convert(text);
             bool flag1 = false;
-            if (input == null)
+            if (input == null && text.IndexOf(spritechar) >= 0)
             {
                 if (!MonoMain.started)
                 {
@@ -639,7 +639,8 @@ namespace DuckGame
                 c = colorOverride;
             _previousColor = c;
             Color color = c;
-            if (input == null)
+            // The profile only picks button icons; looking it up for every string is wasted on plain text.
+            if (input == null && text.IndexOf(spritechar) >= 0)
             {
                 if (!MonoMain.started)
                 {
@@ -732,16 +733,16 @@ namespace DuckGame
                 {
                     if (maxWidth > 0)
                     {
-                        string source = "";
+                        int wordLength = 0;
                         int letterIndex = _letterIndex;
                         while (letterIndex < text.Length && text[letterIndex] != ' ' && text[letterIndex] != colorchar && text[letterIndex] != spritechar)
                         {
-                            source += text[letterIndex].ToString();
+                            ++wordLength;
                             ++letterIndex;
                             if (!enforceWidthByWord)
                                 break;
                         }
-                        if (num2 + source.Length * (_tileSize * scale.x) > maxWidth)
+                        if (num2 + wordLength * (_tileSize * scale.x) > maxWidth)
                         {
                             num1 += _texture.height * scale.y;
                             num2 = 0f;

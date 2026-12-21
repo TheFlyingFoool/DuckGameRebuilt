@@ -333,8 +333,8 @@ namespace DuckGame
             }
             if (cancelLoading)
                 return;
-            if (!bareInitialize && !isPreview)
-                preview = Editor.LoadPreview(_data.previewData.preview);
+            // preview is never read on XMLLevel; decoding and uploading the base64 PNG preview on every
+            // round reload wasted CPU, GC, and GPU texture creation/finalization.
             Random generator = Rando.generator;
             Rando.generator = new Random(seed);
             if (!bareInitialize && !isPreview)
