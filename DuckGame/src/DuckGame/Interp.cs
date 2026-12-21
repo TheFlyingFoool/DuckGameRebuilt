@@ -114,6 +114,17 @@ namespace DuckGame
             CurrentStateUpdate = From.CurrentStateUpdate;
         }
 
+        internal void Reset()
+        {
+            PreviousState = default;
+            CurrentState = default;
+            LerpState = default;
+            PreviousStateUpdate = TimeSpan.Zero;
+            CurrentStateUpdate = TimeSpan.Zero;
+            UpdatedOnce = false;
+            FlipUpdate = false;
+        }
+
         //TODO: clean this up
         public void UpdateLerpState(InterpState RealState, float IntraTick, bool UpdateState)
         {

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace DuckGame
 {
@@ -16,8 +17,53 @@ namespace DuckGame
         private float s2 = 1f;
         private float lifeTake = 0.05f;
         private static int colorindex;
+        // Each puff allocates three SpriteMaps (~2.6 KB of GC per puff); pooling reuses them while
+        // waiting at least PoolDelayFrames after Removed() so deferred layer/level removal finishes first.
+        private const int PoolCapacity = 128;
+        private const int PoolDelayFrames = 3;
+        private static readonly Queue<JetpackSmoke> Pool = new Queue<JetpackSmoke>();
+        private bool _fromPool;
+        private bool _pooled;
+        private long _removedFrame;
 
         public SpriteMap sprite => _sprite;
+
+        public static JetpackSmoke New(float xpos, float ypos)
+        {
+            if (NetworkDebugger.enabled || Pool.Count == 0 || Graphics.frame - Pool.Peek()._removedFrame < PoolDelayFrames)
+            {
+                JetpackSmoke created = new JetpackSmoke(xpos, ypos);
+                created._fromPool = true;
+                return created;
+            }
+            JetpackSmoke smoke = Pool.Dequeue();
+            smoke._pooled = false;
+            Tex2D front = Content.Load<Tex2D>("tinySmokeTestFront");
+            Tex2D back = Content.Load<Tex2D>("tinySmokeTestBack");
+            if (!ReferenceEquals(smoke._sprite.texture, front))
+            {
+                smoke._sprite.texture = front;
+                smoke._orbiter.texture = front;
+            }
+            if (!ReferenceEquals(smoke._sprite2.texture, back))
+                smoke._sprite2.texture = back;
+            smoke.Init(xpos, ypos);
+            smoke.ResetProperties();
+            smoke._sprite.globalIndex = GetGlobalIndex();
+            smoke.globalIndex = GetGlobalIndex();
+            return smoke;
+        }
+
+        public override void Removed()
+        {
+            base.Removed();
+            if (!_fromPool || _pooled || GetType() != typeof(JetpackSmoke) || NetworkDebugger.enabled || Pool.Count >= PoolCapacity)
+                return;
+            _level = null;
+            _removedFrame = Graphics.frame;
+            _pooled = true;
+            Pool.Enqueue(this);
+        }
 
         public JetpackSmoke(float xpos, float ypos)
           : base()
@@ -55,6 +101,22 @@ namespace DuckGame
             _sprite.color = new Color(lightness, lightness, lightness);
             depth = -0.4f;
             alpha = 1f;
+            active = true;
+            visible = true;
+            material = null;
+            flipHorizontal = false;
+            lifeTake = 0.05f;
+            center = new Vec2(8f, 8f);
+            graphic = _sprite;
+            SkipIntratick = 0;
+            shouldbegraphicculled = true;
+            angle = 0f;
+            owner = null;
+            anchor = null;
+            connection = null;
+            _sprite.LerpState.Reset();
+            _sprite2.LerpState.Reset();
+            _orbiter.LerpState.Reset();
             layer = Layer.Game;
         }
 
