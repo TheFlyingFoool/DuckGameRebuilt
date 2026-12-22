@@ -45,7 +45,6 @@ namespace DuckGame
             _time = time;
             _myType = myType;
             tooltip = valTooltip;
-            _dialog = new();
             if (_field == null || _field.value == null || !_field.value.GetType().IsEnum)
                 return;
             _step = 1f;
@@ -72,17 +71,9 @@ namespace DuckGame
             _adjusterHand = new SpriteMap("adjusterHand", 18, 17);
             _time = time;
             _myType = myType;
-            _dialog = new();
             if (_field == null || _field.value == null || !_field.value.GetType().IsEnum)
                 return;
             _step = 1f;
-        }
-
-        public override void Initialize()
-        {
-            base.Initialize();
-            _dialog.DoInitialize();
-            Level.Add(_dialog);
         }
 
         protected override void OnClose()
@@ -267,36 +258,77 @@ namespace DuckGame
 
         public override void Update()
         {
-            if (_dialog.opened)
-                return;
-            Editor.lockInput = null;
-            if (_dialog.result != null && _dialog.result != "")
+            if (_dialog != null)
             {
-                try // I have feeling this can crash easily
+                if (_dialog.opened)
                 {
-                    string result = _dialog.result;
-                    if (_field.value is float)
-                    {
-                        if (float.TryParse(result, out float value))
-                        {
-                            _field.value = value;
-                            Maths.Clamp((float)_field.value, _field.min, _field.max);
-                        }
-                        
-                    }
-                    else if (_field.value is int)
-                    {
-                        if (int.TryParse(result, out int value))
-                        {
-                            _field.value = value;
-                            Maths.Clamp((int)_field.value, _field.min, _field.max);
-                        }
-                    }
-                    _dialog.result = null;
+                    return;
                 }
-                catch (Exception e)
+                else
                 {
-                    DevConsole.Log(e);
+                    Editor.lockInput = null;
+                    if (_dialog.result != null && _dialog.result != "")
+                    {
+                        string result = _dialog.result;
+                        if (_field.value is List<TypeProbPair>)
+                        {
+                            if (float.TryParse(result, out float chance))
+                            {
+                                chance = Maths.Clamp(chance, 0f, 1f);
+                                TypeProbPair typeProbPair = null;
+                                List<TypeProbPair> typeProbPairList = _field.value as List<TypeProbPair>;
+                                foreach (TypeProbPair tp in typeProbPairList)
+                                {
+                                    if (tp.type == _myType)
+                                    {
+                                        typeProbPair = tp;
+                                        break;
+                                    }
+                                }
+                                if (typeProbPair == null)
+                                {
+                                    typeProbPair = new TypeProbPair()
+                                    {
+                                        probability = chance,
+                                        type = _myType
+                                    };
+                                    typeProbPairList.Add(typeProbPair);
+                                }
+                                typeProbPair.probability = chance;
+                                if (typeProbPair.probability == 0f)
+                                {
+                                    typeProbPairList.Remove(typeProbPair);
+                                }
+                            }
+                        }
+                        else if (_field.value is float)
+                        {
+                            if (float.TryParse(result, out float value))
+                            {
+                                _field.value = Maths.Clamp(value, _field.min, _field.max);
+                            }
+                        }
+                        else if (_field.value is int)
+                        {
+                            if (int.TryParse(result, out int value))
+                            {
+                                _field.value = (int)Maths.Clamp(value, _field.min, _field.max);
+                            }
+                        }
+                        else if (_field.value != null && _field.value.GetType().IsEnum)
+                        {
+                            if (int.TryParse(result, out int value))
+                            {
+                                int index = (int)Maths.Clamp(value, _field.min, _field.max);
+                                Array values = Enum.GetValues(_field.value.GetType());
+                                if (index >= 0 && index < values.Length)
+                                    _field.value = values.GetValue(index);
+                            }
+                        }
+                        _dialog.result = null;
+                    }
+                    Level.Remove(_dialog);
+                    _dialog = null;
                 }
             }
             else
@@ -350,7 +382,28 @@ namespace DuckGame
 
                     if (Mouse.right == InputState.Pressed)
                     {
-                        _dialog.Open("Value", _field.value.ToString());
+                        _dialog = new TextEntryDialog();
+                        _dialog.DoInitialize();
+                        Level.Add(_dialog);
+                        string valueString = _field.value.ToString();
+                        if (_field.value is List<TypeProbPair>)
+                        {
+                            float chance = 0f;
+                            foreach (TypeProbPair tp in _field.value as List<TypeProbPair>)
+                            {
+                                if (tp.type == _myType)
+                                {
+                                    chance = tp.probability;
+                                    break;
+                                }
+                            }
+                            valueString = chance.ToString();
+                        }
+                        else if (_field.value != null && _field.value.GetType().IsEnum)
+                        {
+                            valueString = ((int)_field.value).ToString();
+                        }
+                        _dialog.Open("Value", valueString);
                         Editor.lockInput = _dialog;
                     }
                 }
